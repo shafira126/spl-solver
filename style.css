@@ -1054,10 +1054,6 @@ footer span {
         grid-template-columns: 1fr;
     }
 
-    .tip-card {
-        grid-column: auto;
-    }
-
     .equation-toolbar {
         align-items: flex-start;
         flex-direction: column;
