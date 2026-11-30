@@ -201,33 +201,6 @@ function backSubstitution(a, steps) {
     return solution;
 }
 
-// Metode Eliminasi
-function solveByElimination(matrix, constants) {
-    const result = forwardElimination(matrix, constants);
-
-    if (result.error) return result;
-
-    result.steps.push("Melakukan substitusi balik.");
-    const solution = backSubstitution(result.a, result.steps);
-
-    return { solution, steps: result.steps };
-}
-
-// Metode Substitusi
-function solveBySubstitution(matrix, constants) {
-    const result = forwardElimination(matrix, constants);
-
-    if (result.error) return result;
-
-    result.steps.push(
-        "Persamaan disusun ke bentuk segitiga atas untuk substitusi balik."
-    );
-
-    const solution = backSubstitution(result.a, result.steps);
-
-    return { solution, steps: result.steps };
-}
-
 // Metode Gauss
 function solveByGauss(matrix, constants) {
     const result = forwardElimination(matrix, constants);
@@ -318,170 +291,6 @@ function solveByGaussJordan(matrix, constants) {
     };
 }
 
-// Menghitung determinan
-function determinant(matrix) {
-    const n = matrix.length;
-
-    if (n === 1) return matrix[0][0];
-
-    if (n === 2) {
-        return matrix[0][0] * matrix[1][1] -
-            matrix[0][1] * matrix[1][0];
-    }
-
-    let det = 0;
-
-    for (let col = 0; col < n; col++) {
-        const minor = matrix.slice(1).map(row =>
-            row.filter((value, index) => index !== col)
-        );
-
-        det += Math.pow(-1, col) *
-            matrix[0][col] * determinant(minor);
-    }
-
-    return det;
-}
-
-// Membuat matriks pengganti Cramer
-function replaceColumn(matrix, constants, col) {
-    return matrix.map((row, i) =>
-        row.map((value, j) =>
-            j === col ? constants[i] : value
-        )
-    );
-}
-
-// Metode Cramer
-function solveByCramer(matrix, constants) {
-    const steps = [];
-    const detA = determinant(matrix);
-
-    steps.push(`Determinan matriks A = ${formatNumber(detA)}`);
-
-    if (Math.abs(detA) < EPS) {
-        return {
-            error: "Determinan nol. Sistem tidak memiliki solusi tunggal.",
-            steps
-        };
-    }
-
-    const solution = [];
-
-    for (let col = 0; col < matrix.length; col++) {
-        const replaced = replaceColumn(matrix, constants, col);
-        const detReplace = determinant(replaced);
-
-        steps.push(
-            `Determinan matriks pengganti variabel ke-${col + 1} = ${formatNumber(detReplace)}`
-        );
-
-        solution.push(detReplace / detA);
-
-        steps.push(
-            `Variabel ke-${col + 1} = ${formatNumber(detReplace)} / ${formatNumber(detA)} = ${formatNumber(solution[col])}`
-        );
-    }
-
-    return { solution, steps };
-}
-
-// Membuat matriks identitas
-function identityMatrix(n) {
-    return Array.from({ length: n }, (_, i) =>
-        Array.from({ length: n }, (_, j) =>
-            i === j ? 1 : 0
-        )
-    );
-}
-
-// Metode invers
-function solveByInverse(matrix, constants) {
-    const n = matrix.length;
-    const detA = determinant(matrix);
-    const steps = [];
-
-    steps.push(`Determinan matriks A = ${formatNumber(detA)}`);
-
-    if (Math.abs(detA) < EPS) {
-        return {
-            error: "Matriks tidak memiliki invers. Solusi tunggal tidak dapat dihitung.",
-            steps
-        };
-    }
-
-    // Membentuk matriks A | I
-    const a = matrix.map((row, i) =>
-        [...row, ...identityMatrix(n)[i]]
-    );
-
-    steps.push("Membentuk matriks A | I:");
-    steps.push(matrixHTML(a));
-
-    // Mengubah bagian kiri menjadi identitas
-    for (let col = 0; col < n; col++) {
-        let pivot = col;
-
-        for (let row = col + 1; row < n; row++) {
-            if (Math.abs(a[row][col]) >
-                Math.abs(a[pivot][col])) {
-                pivot = row;
-            }
-        }
-
-        if (Math.abs(a[pivot][col]) < EPS) {
-            return {
-                error: "Matriks tidak memiliki invers.",
-                steps
-            };
-        }
-
-        if (pivot !== col) {
-            swapRows(a, pivot, col);
-            steps.push("Menukar baris:");
-            steps.push(matrixHTML(a));
-        }
-
-        const value = a[col][col];
-
-        for (let j = 0; j < 2 * n; j++) {
-            a[col][j] /= value;
-        }
-
-        steps.push("Membuat pivot menjadi 1:");
-        steps.push(matrixHTML(a));
-
-        for (let row = 0; row < n; row++) {
-            if (row === col) continue;
-
-            const factor = a[row][col];
-
-            for (let j = 0; j < 2 * n; j++) {
-                a[row][j] -= factor * a[col][j];
-            }
-        }
-
-        steps.push("Menghilangkan elemen kolom lainnya:");
-        steps.push(matrixHTML(a));
-    }
-
-    // Mengambil matriks invers
-    const inverse = a.map(row => row.slice(n));
-
-    steps.push("Matriks invers A:");
-    steps.push(matrixHTML(inverse));
-
-    // Mengalikan invers dengan konstanta
-    const solution = inverse.map(row =>
-        row.reduce((sum, value, i) =>
-            sum + value * constants[i], 0
-        )
-    );
-
-    steps.push("Mengalikan matriks invers dengan konstanta.");
-
-    return { solution, steps };
-}
 
 // Menampilkan hasil
 function displayResult(solved, jumlahVariabel) {
@@ -557,28 +366,12 @@ solveButton.addEventListener("click", function() {
     let solved;
 
     switch (method) {
-        case "elimination":
-            solved = solveByElimination(matrix, constants);
-            break;
-
-        case "substitution":
-            solved = solveBySubstitution(matrix, constants);
-            break;
-
         case "gauss":
             solved = solveByGauss(matrix, constants);
             break;
 
         case "gaussJordan":
             solved = solveByGaussJordan(matrix, constants);
-            break;
-
-        case "cramer":
-            solved = solveByCramer(matrix, constants);
-            break;
-
-        case "inverse":
-            solved = solveByInverse(matrix, constants);
             break;
 
         default:
@@ -642,14 +435,6 @@ document.querySelectorAll(".back-calculator").forEach(button => {
 /* ===== METHOD INFORMATION ===== */
 
 const methodInformation = {
-    elimination: {
-        name: "Eliminasi",
-        description: "Menghilangkan variabel melalui kombinasi persamaan."
-    },
-    substitution: {
-        name: "Substitusi",
-        description: "Mengganti suatu variabel dengan ekspresi dari persamaan lain."
-    },
     gauss: {
         name: "Gauss",
         description: "Mengubah matriks menjadi bentuk eselon baris."
@@ -658,14 +443,6 @@ const methodInformation = {
         name: "Gauss-Jordan",
         description: "Mengubah matriks menjadi bentuk eselon baris tereduksi."
     },
-    cramer: {
-        name: "Cramer",
-        description: "Menggunakan determinan untuk mencari nilai variabel."
-    },
-    inverse: {
-        name: "Matriks Invers",
-        description: "Menggunakan invers matriks koefisien untuk mencari solusi."
-    }
 };
 
 const methodSelect = document.getElementById("method");
